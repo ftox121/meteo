@@ -4,86 +4,72 @@ MVP системы для передачи показаний счётчиков
 
 ## Стек
 
-- Mobile: React Native + Expo
-- Backend: Node.js + Express + TypeScript
-- DB: PostgreSQL
-- ORM: Prisma
-- Auth: JWT
-- Photo storage: local filesystem by default
-- OCR: Google Vision API on backend
+- **Frontend**: React Native + Expo
+- **Backend**: Node.js + Express + TypeScript
+- **Database**: PostgreSQL
+- **ORM**: Prisma
+- **Auth**: JWT
+- **Photo storage**: Local filesystem
+- **OCR**: Google Vision API
 
 ## Структура проекта
 
-```text
+```
 meter-photo-ocr-mvp/
-  backend/
-  frontend/
-  docker-compose.yml
-  README.md
+├── backend/           # Node.js API
+├── frontend/          # React Native + Expo
+├── docker-compose.yml # Docker настройки
+└── README.md
 ```
 
-## Быстрый запуск через Docker
+## Требования
+
+- Node.js 20+
+- Docker + Docker Compose
+- PostgreSQL (для локальной разработки без Docker)
+
+---
+
+## Как запустить
+
+### Вариант 1: Docker (рекомендуется)
 
 ```bash
+# 1. Копируем пример конфига
 cp backend/.env.example backend/.env
 
+# 2. Запускаем все сервисы
 docker compose up --build
 ```
 
-После запуска будут доступны:
+После запуска:
+- **Backend API**: http://localhost:4000
+- **Frontend (Expo)**: http://localhost:8081
 
-```text
-Backend API: http://localhost:4000
-Expo/Metro:  http://localhost:8081
-```
-
-Важно: frontend в Docker добавлен для удобства, но для Expo Go на физическом телефоне часто проще запускать frontend локально через `npm run start`. Docker может показать QR-код с адресом контейнера, который телефон не увидит. В таком случае запустите frontend локально или задайте `REACT_NATIVE_PACKAGER_HOSTNAME` равным LAN IP вашего компьютера.
-
-Healthcheck:
-
+Проверка работоспособности:
 ```bash
 curl http://localhost:4000/health
 ```
 
-## Миграции Prisma
+### Вариант 2: Локальная разработка
 
-При первом запуске контейнер backend выполнит:
-
-```bash
-npx prisma migrate deploy
-```
-
-Для локальной разработки без Docker:
+#### Backend
 
 ```bash
 cd backend
 npm install
 cp .env.example .env
+
+# Создаем БД в PostgreSQL (например "meter_ocr")
+# Обновляем DATABASE_URL в .env
+
 npx prisma migrate dev
 npm run dev
 ```
 
-## Google Vision OCR
+Backend будет доступен на http://localhost:4000
 
-Для реального OCR нужно создать Google Cloud service account и скачать JSON credentials.
-
-В `backend/.env` укажите:
-
-```env
-GOOGLE_APPLICATION_CREDENTIALS=/app/google-credentials.json
-```
-
-Если запускаете через Docker, положите файл в `backend/google-credentials.json` и раскомментируйте volume в `docker-compose.yml`.
-
-Для локальной разработки можно включить mock OCR:
-
-```env
-OCR_MOCK_ENABLED=true
-```
-
-Тогда backend будет возвращать тестовое значение `12345` без Google Vision.
-
-## Запуск frontend
+#### Frontend
 
 ```bash
 cd frontend
@@ -92,112 +78,124 @@ cp .env.example .env
 npm run start
 ```
 
-В `frontend/.env`:
+В `.env` нужно указать адрес API:
+```env
+EXPO_PUBLIC_API_URL=http://localhost:4000/api
+```
+
+**Для физического телефона**: используйте IP компьютера в локальной сети:
+```env
+EXPO_PUBLIC_API_URL=http://192.168.1.10:4000/api
+```
+
+---
+
+## Конфигурация
+
+### Backend (.env)
+
+```env
+# Обязательно
+DATABASE_URL=postgresql://user:password@localhost:5432/meter_ocr
+JWT_SECRET=your-secret-key
+
+# Опционально - для работы OCR
+GOOGLE_APPLICATION_CREDENTIALS=/app/google-credentials.json
+
+# Опционально - тестовый режим OCR (без Google Vision)
+OCR_MOCK_ENABLED=true
+```
+
+### Frontend (.env)
 
 ```env
 EXPO_PUBLIC_API_URL=http://localhost:4000/api
 ```
 
-Если запускаете на физическом телефоне, замените `localhost` на IP вашего компьютера в локальной сети, например:
+---
 
+## Google Vision OCR
+
+Для использования реального OCR:
+
+1. Создайте Google Cloud проект и service account
+2. Скачайте JSON с credentials
+3. Положите файл в `backend/google-credentials.json`
+4. Укажите путь в `.env`
+
+Для тестирования без Google Vision:
 ```env
-EXPO_PUBLIC_API_URL=http://192.168.1.10:4000/api
+OCR_MOCK_ENABLED=true
 ```
+Backend будет возвращать тестовое значение `12345`.
 
-## Основные API endpoints
+---
+
+## API Endpoints
 
 ### Auth
+- `POST /api/auth/register` - Регистрация
+- `POST /api/auth/login` - Вход
+- `GET /api/users/me` - Профиль
 
-```http
-POST /api/auth/register
-POST /api/auth/login
-GET  /api/users/me
-PATCH /api/users/me
-DELETE /api/users/me
-```
+### Meters (Счётчики)
+- `GET /api/meters` - Список счётчиков
+- `POST /api/meters` - Добавить счётчик
+- `GET /api/meters/:id` - Детали счётчика
+- `PATCH /api/meters/:id` - Обновить
+- `DELETE /api/meters/:id` - Удалить
 
-### Meters
+### Readings (Показания)
+- `GET /api/meters/:meterId/readings` - История показаний
+- `POST /api/meters/:meterId/readings/photo` - Отправить фото
+- `POST /api/readings/:readingId/confirm` - Подтвердить показание
 
-```http
-GET    /api/meters
-POST   /api/meters
-GET    /api/meters/:id
-PATCH  /api/meters/:id
-DELETE /api/meters/:id
-```
-
-### Readings
-
-```http
-GET  /api/meters/:meterId/readings
-POST /api/meters/:meterId/readings/photo
-POST /api/readings/:readingId/confirm
-```
+---
 
 ## Базовый сценарий
 
-1. Зарегистрироваться или войти.
-2. Добавить счётчик: тип, адрес, номер.
-3. Открыть счётчик.
-4. Сделать фото.
-5. Backend сохранит фото и выполнит OCR.
-6. Приложение покажет распознанное значение.
-7. Пользователь исправит значение при необходимости.
-8. Показание сохранится в БД.
-9. История показаний будет доступна на экране счётчика.
+1. Зарегистрируйтесь или войдите
+2. Добавьте счётчик (тип, адрес, номер)
+3. Откройте счётчик в приложении
+4. Сделайте фото показаний
+5. Backend сохранит фото и выполнит OCR
+6. Приложение покажет распознанное значение
+7. При необходимости исправьте значение
+8. Подтвердите показание
 
-## Production improvements после MVP
+---
 
-- S3-compatible storage вместо local filesystem.
-- Refresh tokens.
-- Rate limiting.
-- Email/phone verification.
-- Более строгая проверка показаний по предыдущему значению.
-- Crop/segmentation области с цифрами перед OCR.
-- Очередь для OCR задач.
-- Admin panel.
-- Audit log.
-- OpenAPI schema.
+## Устранение проблем
 
+### Prisma падает в Docker с OpenSSL
 
-## Если Prisma падает в Docker с OpenSSL/libssl
-
-Проект использует `node:20-bookworm-slim` и устанавливает `openssl` в `backend/Dockerfile`:
-
-```dockerfile
-RUN apt-get update   && apt-get install -y --no-install-recommends openssl ca-certificates   && rm -rf /var/lib/apt/lists/*
-```
-
-Если вы ранее собирали старый образ на `node:20-alpine`, пересоберите без кеша:
-
+Если возникает ошибка SSL, пересоберите образ:
 ```bash
 docker compose down -v
 docker compose build --no-cache
 docker compose up
 ```
 
-## Запуск только backend + postgres без frontend
+### QR-код не открывается на телефоне
 
-```bash
-docker compose up postgres backend --build
-```
-
-## Запуск frontend через Docker
-
-```bash
-docker compose up frontend --build
-```
-
-Если используете Expo Go на телефоне и QR-код не открывается, лучше так:
-
+Запустите frontend локально, а не в Docker:
 ```bash
 cd frontend
-npm install
 npm run start
 ```
 
-А в `frontend/.env` укажите API URL через IP компьютера:
-
+В `.env` укажите IP компьютера:
 ```env
 EXPO_PUBLIC_API_URL=http://192.168.1.25:4000/api
 ```
+
+---
+
+## Production (после MVP)
+
+- S3-compatible storage
+- Refresh tokens
+- Rate limiting
+- Email/phone verification
+- Очередь для OCR задач
+- Admin panel
