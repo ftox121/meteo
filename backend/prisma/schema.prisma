@@ -1,0 +1,72 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum MeterType {
+  GAS
+  ELECTRICITY
+  WATER
+}
+
+model User {
+  id           String    @id @default(uuid())
+  email        String    @unique
+  passwordHash String
+  fullName     String?
+  phone        String?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  meters       Meter[]
+  readings     Reading[]
+}
+
+model Meter {
+  id           String    @id @default(uuid())
+  userId       String
+  type         MeterType
+  address      String
+  serialNumber String
+  title        String?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  readings     Reading[]
+
+  @@unique([userId, serialNumber])
+  @@index([userId])
+}
+
+model Reading {
+  id                String   @id @default(uuid())
+  userId            String
+  meterId           String
+  photoPath         String
+  rawOcrText        String?
+  recognizedValue   String?
+  finalValue        String?
+  correctedManually Boolean  @default(false)
+  takenAt           DateTime @default(now())
+  createdAt         DateTime @default(now())
+
+  user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  meter             Meter    @relation(fields: [meterId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([meterId])
+  @@index([takenAt])
+}
+
+model ErrorLog {
+  id        String   @id @default(uuid())
+  message   String
+  stack     String?
+  context   Json?
+  createdAt DateTime @default(now())
+}

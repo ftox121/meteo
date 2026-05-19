@@ -1,0 +1,59 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: meter_ocr_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: meter_ocr
+      POSTGRES_USER: meter_user
+      POSTGRES_PASSWORD: meter_password
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U meter_user -d meter_ocr"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build:
+      context: ./backend
+    container_name: meter_ocr_backend
+    restart: unless-stopped
+    env_file:
+      - ./backend/.env
+    environment:
+      DATABASE_URL: postgresql://meter_user:meter_password@postgres:5432/meter_ocr?schema=public
+      PORT: 4000
+      UPLOAD_DIR: uploads
+    ports:
+      - "4000:4000"
+    volumes:
+      - backend_uploads:/app/uploads
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  # Frontend (Expo) runs locally, not in Docker.
+  # Metro bundler must be reachable from your phone on the same LAN.
+  # Start it with:  cd frontend && npm start
+  # frontend:
+  #   build:
+  #     context: ./frontend
+  #   container_name: meter_ocr_frontend
+  #   restart: unless-stopped
+  #   environment:
+  #     EXPO_PUBLIC_API_URL: http://localhost:4000/api
+  #     EXPO_NO_TELEMETRY: 1
+  #   ports:
+  #     - "8081:8081"
+  #   stdin_open: true
+  #   tty: true
+  #   depends_on:
+  #     - backend
+
+volumes:
+  postgres_data:
+  backend_uploads:
