@@ -1,7 +1,7 @@
 {
   "expo": {
-    "name": "Meter OCR MVP",
-    "slug": "meter-photo-ocr-mvp",
+    "name": "Meter Model MVP",
+    "slug": "meter-photo-model-mvp",
     "version": "1.0.0",
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",
@@ -11,7 +11,7 @@
     "ios": {
       "supportsTablet": true,
       "infoPlist": {
-        "NSCameraUsageDescription": "Camera is used to take meter photos for OCR."
+        "NSCameraUsageDescription": "Camera is used to take meter photos for model-based recognition."
       }
     },
     "android": {

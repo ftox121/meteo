@@ -169,7 +169,7 @@ export function UploadReadingScreen({ navigation, route }: Props) {
 
           {rawOcrText ? (
             <Card style={styles.ocrBox}>
-              <Text style={styles.ocrLabel}>OCR-текст</Text>
+              <Text style={styles.ocrLabel}>Вывод модели</Text>
               <Text style={styles.ocrText}>{rawOcrText}</Text>
             </Card>
           ) : null}
