@@ -1,4 +1,4 @@
-# Meter Photo OCR MVP
+# Meter Photo Model MVP
 
 MVP системы для передачи показаний счётчиков через фото.
 
@@ -10,12 +10,12 @@ MVP системы для передачи показаний счётчиков
 - **ORM**: Prisma
 - **Auth**: JWT
 - **Photo storage**: Local filesystem
-- **OCR**: Google Vision API
+- **Recognition**: обучаемая модель для фото счётчиков (TensorFlow.js)
 
 ## Структура проекта
 
 ```
-meter-photo-ocr-mvp/
+meter-photo-model-mvp/
 ├── backend/           # Node.js API
 ├── frontend/          # React Native + Expo
 ├── docker-compose.yml # Docker настройки
@@ -99,11 +99,12 @@ EXPO_PUBLIC_API_URL=http://192.168.1.10:4000/api
 DATABASE_URL=postgresql://user:password@localhost:5432/meter_ocr
 JWT_SECRET=your-secret-key
 
-# Опционально - для работы OCR
-GOOGLE_APPLICATION_CREDENTIALS=/app/google-credentials.json
+# Опционально - тестовый режим модели без обученного веса
+METER_MODEL_MOCK_ENABLED=true
 
-# Опционально - тестовый режим OCR (без Google Vision)
-OCR_MOCK_ENABLED=true
+# Путь к обученной модели
+METER_MODEL_PATH=models/meter-reading-model
+METER_READING_MAX_DIGITS=8
 ```
 
 ### Frontend (.env)
@@ -114,20 +115,34 @@ EXPO_PUBLIC_API_URL=http://localhost:4000/api
 
 ---
 
-## Google Vision OCR
+## Обучение модели счётчиков
 
-Для использования реального OCR:
+Проект больше не использует внешние OCR-сервисы или Tesseract. Распознавание выполняется обучаемой моделью, которая принимает фото табло счётчика и предсказывает последовательность цифр.
 
-1. Создайте Google Cloud проект и service account
-2. Скачайте JSON с credentials
-3. Положите файл в `backend/google-credentials.json`
-4. Укажите путь в `.env`
+Формат датасета — JSON или JSONL:
 
-Для тестирования без Google Vision:
-```env
-OCR_MOCK_ENABLED=true
+```json
+[
+  { "imagePath": "./dataset/meter-001.jpg", "value": "12345" },
+  { "imagePath": "./dataset/meter-002.jpg", "value": "004218" }
+]
 ```
-Backend будет возвращать тестовое значение `12345`.
+
+Обучение:
+
+```bash
+cd backend
+npm run train:meter-model -- --manifest ./dataset/manifest.json --output ./models/meter-reading-model --epochs 25 --batch-size 16
+```
+
+После обучения укажите в `.env`:
+
+```env
+METER_MODEL_MOCK_ENABLED=false
+METER_MODEL_PATH=./models/meter-reading-model
+```
+
+Для локального тестирования без обученной модели можно оставить `METER_MODEL_MOCK_ENABLED=true`; backend будет возвращать тестовое значение `12345`.
 
 ---
 
@@ -158,7 +173,7 @@ Backend будет возвращать тестовое значение `12345
 2. Добавьте счётчик (тип, адрес, номер)
 3. Откройте счётчик в приложении
 4. Сделайте фото показаний
-5. Backend сохранит фото и выполнит OCR
+5. Backend сохранит фото и выполнит распознавание обученной моделью
 6. Приложение покажет распознанное значение
 7. При необходимости исправьте значение
 8. Подтвердите показание
@@ -197,5 +212,5 @@ EXPO_PUBLIC_API_URL=http://192.168.1.25:4000/api
 - Refresh tokens
 - Rate limiting
 - Email/phone verification
-- Очередь для OCR задач
+- Очередь для задач инференса/дообучения модели
 - Admin panel

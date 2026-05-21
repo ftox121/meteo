@@ -2,7 +2,7 @@ import { Response } from "express";
 import { z } from "zod";
 import { prisma } from "../../lib/prisma";
 import { AuthRequest } from "../../middleware/auth.middleware";
-import { recognizeMeterValue } from "../ocr/ocr.service";
+import { recognizeMeterValue } from "../meter-model/meter-model.service";
 
 export async function listReadings(req: AuthRequest, res: Response) {
   const { meterId } = req.params;
@@ -50,14 +50,14 @@ export async function uploadReadingPhoto(req: AuthRequest, res: Response) {
   }
 
   const photoPath = req.file.path;
-  const { rawText, recognizedValue } = await recognizeMeterValue(photoPath);
+  const { rawModelOutput, recognizedValue } = await recognizeMeterValue(photoPath);
 
   const reading = await prisma.reading.create({
     data: {
       userId: req.user!.id,
       meterId,
       photoPath,
-      rawOcrText: rawText,
+      rawOcrText: rawModelOutput,
       recognizedValue,
       finalValue: recognizedValue
     }

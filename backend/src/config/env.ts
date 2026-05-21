@@ -18,7 +18,7 @@ export const env = {
   jwtSecret: required("JWT_SECRET"),
   uploadDir: process.env.UPLOAD_DIR || "uploads",
   corsOrigin: process.env.CORS_ORIGIN || "*",
-  ocrMockEnabled: process.env.OCR_MOCK_ENABLED === "true",
-  ocrSpaceApiKey: process.env.OCR_SPACE_API_KEY,
-  geminiApiKey: process.env.GEMINI_API_KEY,
+  meterModelMockEnabled: process.env.METER_MODEL_MOCK_ENABLED === "true",
+  meterModelPath: process.env.METER_MODEL_PATH,
+  meterReadingMaxDigits: Number(process.env.METER_READING_MAX_DIGITS || 8),
 };
